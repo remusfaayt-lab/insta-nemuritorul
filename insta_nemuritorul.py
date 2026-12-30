@@ -6,7 +6,7 @@ from instagrapi import Client
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
 # ==================== CONFIG ====================
-SESSION_ID = "38194029474%3AXhTlgs1n9UnR50%3A27%3AAYmctT26TjXgizclJiwzXoxpU--RAzd2LrSbdaxRIA"
+SESSION_ID = SESSION_ID = "38194029474%3AcR3eXhO53QQOH7%3A8%3AAYl2WWFoSqXC74mq_IGIr5I72aNpsw40apoJ4g8jDg"
 MY_USERNAME = "havox_666666_vpn"
 TARGET_USERNAME = "nevrox_999_dm_"
 
