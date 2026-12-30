@@ -4,6 +4,7 @@ import random
 import json
 import threading
 from instagrapi import Client
+from http.server import HTTPServer, BaseHTTPRequestHandler
 
 # ============================================
 # CONFIGURARE
@@ -11,23 +12,13 @@ from instagrapi import Client
 
 SESSION_ID = "38194029474%3AXhTlgs1n9UnR50%3A27%3AAYmctT26TjXgizclJiwzXoxpU--RAzd2LrSbdaxRIA"
 
-SEND_TO_PRIVATE = True
-SEND_TO_GROUPS = True
+# CONTUL TAU (havox - cel care da comenzile start/stop)
+MY_USERNAME = "havox_666666_vpn"
 
-PRIVATE_USERS = [
-    "username1",
-    "username2",
-]
+# TINTA (nevrox - cel care primeste mesajele)
+TARGET_USERNAME = "nevrox_999_dm_"
 
-GROUP_IDS = [
-    "123456789",
-]
-
-TAG_USERS = [
-    "username1",
-    "username2",
-]
-
+# Mesaje pentru privat
 MESAJE_PRIVATE = [
     "Salut", "Ce faci", "Răspunde", "Te rog răspunde", "Hai vorbește",
     "Sunt aici", "Nu ignora", "Răspunde-mi", "Te aștept", "Vreau să vorbim",
@@ -55,6 +46,7 @@ MESAJE_PRIVATE = [
     "Forever", "Always", "Never ending", "Endless", "Unstoppable",
 ]
 
+# Mesaje pentru grupuri (cu tag)
 MESAJE_GRUP = [
     "Salut {tag}", "Ce faceți {tag}", "Răspundeți {tag}", "Vă rog {tag}",
     "Haideți {tag}", "Nu ignorați {tag}", "Sunt aici {tag}", "Vă aștept {tag}",
@@ -85,11 +77,34 @@ MIN_DELAY = 5
 MAX_DELAY = 15
 
 # ============================================
-# CODUL
+# SERVER WEB PENTRU FLY.IO
+# ============================================
+
+class SimpleHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header('Content-type', 'text/plain')
+        self.end_headers()
+        self.wfile.write(b"Nemuritorul ruleaza 24/7!")
+    
+    def log_message(self, format, *args):
+        pass
+
+def run_web_server():
+    server = HTTPServer(('0.0.0.0', 8080), SimpleHandler)
+    server.serve_forever()
+
+# ============================================
+# CODUL INSTAGRAM
 # ============================================
 
 client = Client()
 client.delay_range = [1, 3]
+
+# Stocare grupuri active
+active_groups = {}  # {thread_id: True}
+my_user_id = None
+target_user_id = None
 
 def login():
     print("[*] Încerc login cu session ID...")
@@ -126,82 +141,143 @@ def send_group(group_id, message):
         print(f"[!] Eroare grup {group_id}: {e}")
         return False
 
-def spam_private():
-    if not SEND_TO_PRIVATE or not PRIVATE_USERS:
+def check_for_commands():
+    """Verifică dacă am primit comenzi start/stop"""
+    global active_groups, my_user_id
+    
+    try:
+        # Ia ultimele mesaje din inbox
+        inbox = client.direct_threads(amount=10)
+        
+        for thread in inbox:
+            # Verifică dacă eu am trimis mesajul
+            if thread.messages:
+                last_msg = thread.messages[0]  # Cel mai recent mesaj
+                
+                # Verifică dacă mesajul e de la mine (havox)
+                if last_msg.user_id == my_user_id:
+                    text = last_msg.text.lower() if last_msg.text else ""
+                    
+                    if text == "start":
+                        thread_id = str(thread.id)
+                        if thread_id not in active_groups:
+                            active_groups[thread_id] = True
+                            print(f"[+] START primit în thread {thread_id}")
+                            # Pornește thread de spam pentru acest grup
+                            t = threading.Thread(target=spam_group_worker, args=(thread_id,))
+                            t.daemon = True
+                            t.start()
+                    
+                    elif text == "stop":
+                        thread_id = str(thread.id)
+                        if thread_id in active_groups:
+                            del active_groups[thread_id]
+                            print(f"[+] STOP primit în thread {thread_id}")
+                            
+    except Exception as e:
+        print(f"[!] Eroare verificare comenzi: {e}")
+
+def command_listener():
+    """Ascultă comenzile încontinuu"""
+    print("[*] Ascult comenzile start/stop...")
+    while True:
+        check_for_commands()
+        time.sleep(5)  # Verifică la fiecare 5 secunde
+
+def spam_private_worker():
+    """Trimite mesaje private non-stop către țintă (nevrox)"""
+    global target_user_id
+    if not target_user_id:
+        print("[!] Nu am ID pentru țintă!")
         return
-    print(f"[*] Pornesc spam privat către {len(PRIVATE_USERS)} useri...")
-    user_ids = {}
-    for username in PRIVATE_USERS:
-        uid = get_user_id(username)
-        if uid:
-            user_ids[username] = uid
-    if not user_ids:
-        print("[!] Nicio persoană validă pentru DM!")
-        return
+    
+    print(f"[*] Pornesc spam privat către {TARGET_USERNAME}...")
     count = 0
     index = 0
-    user_list = list(user_ids.keys())
+    
     while True:
         try:
-            current_user = user_list[count % len(user_list)]
-            user_id = user_ids[current_user]
             msg = MESAJE_PRIVATE[index % len(MESAJE_PRIVATE)]
             index += 1
-            if send_private(user_id, msg):
+            
+            if send_private(target_user_id, msg):
                 count += 1
-                print(f"[PRIVAT {count}] → {current_user}: {msg[:40]}...")
+                print(f"[PRIVAT {count}] → {TARGET_USERNAME}: {msg[:40]}...")
+            
             delay = random.randint(MIN_DELAY, MAX_DELAY)
             time.sleep(delay)
+            
         except Exception as e:
             print(f"[!] Eroare thread privat: {e}")
             time.sleep(30)
 
-def spam_groups():
-    if not SEND_TO_GROUPS or not GROUP_IDS:
-        return
-    print(f"[*] Pornesc spam în {len(GROUP_IDS)} grupuri...")
-    tag_string = " ".join([f"@{u}" for u in TAG_USERS]) if TAG_USERS else ""
+def spam_group_worker(thread_id):
+    """Trimite mesaje într-un grup specific, tag-uind ținta"""
+    print(f"[*] Pornesc spam în grupul {thread_id}...")
     count = 0
     index = 0
-    group_index = 0
-    while True:
+    tag_string = f"@{TARGET_USERNAME}"
+    
+    while thread_id in active_groups:
         try:
-            current_group = GROUP_IDS[group_index % len(GROUP_IDS)]
-            group_index += 1
             msg = MESAJE_GRUP[index % len(MESAJE_GRUP)].format(tag=tag_string)
             index += 1
-            if send_group(current_group, msg):
+            
+            if send_group(thread_id, msg):
                 count += 1
-                print(f"[GRUP {count}] → {current_group}: {msg[:40]}...")
+                print(f"[GRUP {count}] → {thread_id}: {msg[:40]}...")
+            
             delay = random.randint(MIN_DELAY, MAX_DELAY)
             time.sleep(delay)
+            
         except Exception as e:
-            print(f"[!] Eroare thread grupuri: {e}")
+            print(f"[!] Eroare grup {thread_id}: {e}")
             time.sleep(30)
+    
+    print(f"[*] Oprit spam în grupul {thread_id}")
 
 def main():
+    global my_user_id, target_user_id
+    
+    # Porneste serverul web pentru Fly.io
+    web_thread = threading.Thread(target=run_web_server)
+    web_thread.daemon = True
+    web_thread.start()
+    print("[*] Server web pornit pe portul 8080")
+    
     print("=" * 60)
-    print("INSTAGRAM NEMURITORUL - SESSION ID - 24/7")
+    print("INSTAGRAM NEMURITORUL - COMENZI START/STOP")
     print("=" * 60)
-    print(f"[*] Privat: {SEND_TO_PRIVATE} | Grupuri: {SEND_TO_GROUPS}")
+    print(f"[*] Contul tău: {MY_USERNAME}")
+    print(f"[*] Ținta: {TARGET_USERNAME}")
+    print("[*] Scrie 'start' în orice grup/DM pentru a porni")
+    print("[*] Scrie 'stop' pentru a opri")
     
     if not login():
-        print("[!] Login eșuat! Session ID expirat.")
+        print("[!] Login eșuat! Verifică Session ID.")
         return
     
-    threads = []
-    if SEND_TO_PRIVATE and PRIVATE_USERS:
-        t1 = threading.Thread(target=spam_private)
-        t1.daemon = True
-        t1.start()
-        threads.append(t1)
-    if SEND_TO_GROUPS and GROUP_IDS:
-        t2 = threading.Thread(target=spam_groups)
-        t2.daemon = True
-        t2.start()
-        threads.append(t2)
+    # Ia ID-urile
+    my_user_id = get_user_id(MY_USERNAME)
+    target_user_id = get_user_id(TARGET_USERNAME)
     
-    print(f"[+] {len(threads)} thread-uri pornite!")
+    if not my_user_id:
+        print("[!] Nu am găsit contul tău!")
+        return
+    
+    if not target_user_id:
+        print("[!] Nu am găsit ținta!")
+        return
+    
+    # Pornește listener pentru comenzi
+    cmd_thread = threading.Thread(target=command_listener)
+    cmd_thread.daemon = True
+    cmd_thread.start()
+    
+    print("[+] Bot pornit! Aștept comenzi 'start'...")
+    print("[*] Scrie 'start' în orice grup de pe contul havox_666666_vpn")
+    
+    # Keep alive
     try:
         while True:
             time.sleep(60)
