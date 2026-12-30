@@ -1,92 +1,188 @@
 import os
 import time
 import random
-import json
 import threading
 from instagrapi import Client
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
-# ============================================
-# CONFIGURARE
-# ============================================
-
+# ==================== CONFIG ====================
 SESSION_ID = "38194029474%3AXhTlgs1n9UnR50%3A27%3AAYmctT26TjXgizclJiwzXoxpU--RAzd2LrSbdaxRIA"
-
-# CONTUL TAU (havox - cel care da comenzile start/stop)
 MY_USERNAME = "havox_666666_vpn"
-
-# TINTA (nevrox - cel care primeste mesajele)
 TARGET_USERNAME = "nevrox_999_dm_"
-
-# Mesaje pentru privat
-MESAJE_PRIVATE = [
-    "Salut", "Ce faci", "Răspunde", "Te rog răspunde", "Hai vorbește",
-    "Sunt aici", "Nu ignora", "Răspunde-mi", "Te aștept", "Vreau să vorbim",
-    "Nu fugi", "Rămâi aici", "Hai să discutăm", "Spune ceva", "Oricât de mult aștept",
-    "Nu mă opresc", "Continui să scriu", "Nu plec", "Sunt încă aici", "Mereu aici",
-    "Nu te opri din citit", "Răspunde odată", "Am timp toată ziua", "Scriu încontinuu",
-    "Nu am altceva de făcut", "Doar tu mă interesezi", "Vreau atenția ta", "Răspunde acum",
-    "Nu mai am răbdare", "Hai odată", "Te rog frumos", "Ultimul mesaj", "Glumeam, mai scriu",
-    "Încă aici", "Tot aici", "Nu am plecat", "Sunt persistent", "Nu renunț", "Continui",
-    "Mereu", "Infinit", "La infinit", "Și mai departe", "Fără oprire", "Non stop",
-    "24/7", "Permanent", "Constant", "Continuu", "Nesfârșit", "Etern", "Tot timpul",
-    "Zi și noapte", "Noapte și zi", "Nu se termină", "Merge înainte", "Tot înainte",
-    "Nu dau înapoi", "Avansăm", "Mergem mai departe", "Încă un mesaj", "Și încă unul",
-    "Plus unul", "Alt mesaj", "Iar scriu", "Din nou aici", "Revin cu forță",
-    "Nu mă opresc aici", "Abia am început", "Mai am multe de spus", "Timpul trece",
-    "Mesajele curg", "Continuăm", "Să continuăm", "Nu ne oprim", "Mergem", "Hai înainte",
-    "Pe mai departe", "Tot mai departe", "La nesfârșit", "Fără sfârșit", "Fără final",
-    "Fără stop", "No stop", "Infinit", "Etern", "Perpetuu", "Continuu", "Permanent",
-    "Constant", "Mereu", "Totdeauna", "Oricând", "Orice ar fi", "Indiferent",
-    "Nu contează", "Continuăm oricum", "Scriem în continuare", "Mesaj după mesaj",
-    "Unu câte unu", "Pas cu pas", "Încet dar sigur", "Nu ne grăbim", "Avem tot timpul",
-    "Timpul e de partea noastră", "Răbdare", "Persistență", "Determinare", "Nu cedăm",
-    "Nu renunțăm", "Mergem până la capăt", "Capătul e departe", "Poate nu există capăt",
-    "Cercul continuu", "Spirala infinită", "Loop-ul nu se oprește", "While true",
-    "Forever", "Always", "Never ending", "Endless", "Unstoppable",
-]
-
-# Mesaje pentru grupuri (cu tag)
-MESAJE_GRUP = [
-    "Salut {tag}", "Ce faceți {tag}", "Răspundeți {tag}", "Vă rog {tag}",
-    "Haideți {tag}", "Nu ignorați {tag}", "Sunt aici {tag}", "Vă aștept {tag}",
-    "Răspundeți-mi {tag}", "Nu plecați {tag}", "Continuăm {tag}", "Încă aici {tag}",
-    "Nu am plecat {tag}", "Sunt persistent {tag}", "Nu renunț {tag}", "Mergem mai departe {tag}",
-    "La infinit {tag}", "Fără oprire {tag}", "Non stop {tag}", "24/7 {tag}",
-    "Permanent {tag}", "Constant {tag}", "Mereu {tag}", "Tot timpul {tag}",
-    "Zi și noapte {tag}", "Nu se termină {tag}", "Merge înainte {tag}", "Tot înainte {tag}",
-    "Nu dau înapoi {tag}", "Avansăm {tag}", "Încă un mesaj {tag}", "Plus unul {tag}",
-    "Alt mesaj {tag}", "Iar scriu {tag}", "Din nou aici {tag}", "Revin cu forță {tag}",
-    "Nu mă opresc aici {tag}", "Abia am început {tag}", "Mai am multe de spus {tag}",
-    "Timpul trece {tag}", "Mesajele curg {tag}", "Continuăm {tag}", "Să continuăm {tag}",
-    "Nu ne oprim {tag}", "Mergem {tag}", "Hai înainte {tag}", "Pe mai departe {tag}",
-    "Tot mai departe {tag}", "La nesfârșit {tag}", "Fără sfârșit {tag}", "Fără final {tag}",
-    "Fără stop {tag}", "No stop {tag}", "Infinit {tag}", "Etern {tag}",
-    "Perpetuu {tag}", "Continuu {tag}", "Oricând {tag}", "Orice ar fi {tag}",
-    "Indiferent {tag}", "Nu contează {tag}", "Continuăm oricum {tag}", "Scriem în continuare {tag}",
-    "Mesaj după mesaj {tag}", "Unu câte unu {tag}", "Pas cu pas {tag}", "Încet dar sigur {tag}",
-    "Nu ne grăbim {tag}", "Avem tot timpul {tag}", "Timpul e de partea noastră {tag}",
-    "Răbdare {tag}", "Persistență {tag}", "Determinare {tag}", "Nu cedăm {tag}",
-    "Nu renunțăm {tag}", "Mergem până la capăt {tag}", "Capătul e departe {tag}",
-    "Poate nu există capăt {tag}", "Cercul continuu {tag}", "Spirala infinită {tag}",
-    "Loop-ul nu se oprește {tag}", "While true {tag}", "Forever {tag}", "Always {tag}",
-    "Never ending {tag}", "Endless {tag}", "Unstoppable {tag}",
-]
 
 MIN_DELAY = 5
 MAX_DELAY = 15
+# ================================================
 
-# ============================================
-# SERVER WEB PENTRU FLY.IO
-# ============================================
+MESAJE_PRIVATE = [
+    "Sa ma",
+    "Suga ma ta",
+    "Aia de newgen",
+    "Ca îți bag coate",
+    "În gura",
+    "În rasa ma tii",
+    "De prost",
+    "De are ma ta",
+    "Flota de africanii",
+    "La cur",
+    "Bai înjura te",
+    "Vs pla mea",
+    "De cămătar",
+    "Ca îți bag",
+    "Cumshot",
+    "În gura",
+    "Fututi pe",
+    "Ma ta aia",
+    "De valet",
+    "Prost ce",
+    "Ești",
+    "Sa o cumshotez",
+    "Pe mă ta",
+    "Aia în",
+    "Gura",
+    "Sa ii rup ficații în",
+    "Ea",
+    "De wanabe",
+    "Sa o slobozesc",
+    "Pe mă ta",
+    "Aia de sociopat",
+    "Ca îți bag",
+    "La muie",
+    "Pana rup",
+    "Ficații în",
+    "Tine de",
+    "Muiere proasta",
+    "Ce ești",
+    "Sa ma tragă",
+    "Ma ta aia",
+    "De pla",
+    "Sa mi bag",
+    "Pla asta",
+    "Bombastica",
+    "În stoarfa",
+    "Aia de ma ta",
+    "De are",
+    "Cancer la",
+    "Cur",
+    "Bai înjura te",
+    "Căcatule rapid",
+    "Vs pla mea",
+    "De boss",
+    "Ca îți bag coate",
+    "În gura",
+    "De autist",
+    "Să ma pis",
+    "Pe ma ta",
+    "De câine prost",
+    "Să o fut",
+    "Pe tarfa aia",
+    "De ma ta",
+    "De cacat",
+    "Să te iau de cap",
+    "Pe tn să ma cac",
+    "Pisa te aș N gât",
+    "De milog",
+    "Să mă sugă ma ta",
+    "De pla de fraier",
+    "Scuipa te aș N gât",
+    "De anshilopat",
+    "Să mă sugă ma ta",
+    "Aia de Coe",
+    "De jeg",
+    "Să sparg organele",
+    "N bazilul ăla",
+    "De ma ta",
+    "De pisat"
+]
 
+MESAJE_GRUP = [
+    "Sa ma {tag}",
+    "Suga ma ta {tag}",
+    "Aia de newgen {tag}",
+    "Ca îți bag coate {tag}",
+    "În gura {tag}",
+    "În rasa ma tii {tag}",
+    "De prost {tag}",
+    "De are ma ta {tag}",
+    "Flota de africanii {tag}",
+    "La cur {tag}",
+    "Bai înjura te {tag}",
+    "Vs pla mea {tag}",
+    "De cămătar {tag}",
+    "Ca îți bag {tag}",
+    "Cumshot {tag}",
+    "În gura {tag}",
+    "Fututi pe {tag}",
+    "Ma ta aia {tag}",
+    "De valet {tag}",
+    "Prost ce {tag}",
+    "Ești {tag}",
+    "Sa o cumshotez {tag}",
+    "Pe mă ta {tag}",
+    "Aia în {tag}",
+    "Gura {tag}",
+    "Sa ii rup ficații în {tag}",
+    "Ea {tag}",
+    "De wanabe {tag}",
+    "Sa o slobozesc {tag}",
+    "Pe mă ta {tag}",
+    "Aia de sociopat {tag}",
+    "Ca îți bag {tag}",
+    "La muie {tag}",
+    "Pana rup {tag}",
+    "Ficații în {tag}",
+    "Tine de {tag}",
+    "Muiere proasta {tag}",
+    "Ce ești {tag}",
+    "Sa ma tragă {tag}",
+    "Ma ta aia {tag}",
+    "De pla {tag}",
+    "Sa mi bag {tag}",
+    "Pla asta {tag}",
+    "Bombastica {tag}",
+    "În stoarfa {tag}",
+    "Aia de ma ta {tag}",
+    "De are {tag}",
+    "Cancer la {tag}",
+    "Cur {tag}",
+    "Bai înjura te {tag}",
+    "Căcatule rapid {tag}",
+    "Vs pla mea {tag}",
+    "De boss {tag}",
+    "Ca îți bag coate {tag}",
+    "În gura {tag}",
+    "De autist {tag}",
+    "Să ma pis {tag}",
+    "Pe ma ta {tag}",
+    "De câine prost {tag}",
+    "Să o fut {tag}",
+    "Pe tarfa aia {tag}",
+    "De ma ta {tag}",
+    "De cacat {tag}",
+    "Să te iau de cap {tag}",
+    "Pe tn să ma cac {tag}",
+    "Pisa te aș N gât {tag}",
+    "De milog {tag}",
+    "Să mă sugă ma ta {tag}",
+    "De pla de fraier {tag}",
+    "Scuipa te aș N gât {tag}",
+    "De anshilopat {tag}",
+    "Să mă sugă ma ta {tag}",
+    "Aia de Coe {tag}",
+    "De jeg {tag}",
+    "Să sparg organele {tag}",
+    "N bazilul ăla {tag}",
+    "De ma ta {tag}",
+    "De pisat {tag}"
+]
+
+# ==================== WEB SERVER (Fly.io health check) ====================
 class SimpleHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
         self.send_header('Content-type', 'text/plain')
         self.end_headers()
         self.wfile.write(b"Nemuritorul ruleaza 24/7!")
-    
     def log_message(self, format, *args):
         pass
 
@@ -94,195 +190,97 @@ def run_web_server():
     server = HTTPServer(('0.0.0.0', 8080), SimpleHandler)
     server.serve_forever()
 
-# ============================================
-# CODUL INSTAGRAM
-# ============================================
-
+# ==================== INSTAGRAM ====================
 client = Client()
 client.delay_range = [1, 3]
-
-# Stocare grupuri active
-active_groups = {}  # {thread_id: True}
+active_groups = {}
 my_user_id = None
 target_user_id = None
 
 def login():
-    print("[*] Încerc login cu session ID...")
+    global my_user_id, target_user_id
     try:
         client.login_by_sessionid(SESSION_ID)
-        print(f"[+] Login reușit! User: {client.username}")
-        return True
+        my_user_id = client.user_id
+        print(f"[+] Login reușit! User ID: {my_user_id}")
+        try:
+            target_user_id = client.user_id_from_username(TARGET_USERNAME)
+            print(f"[+] Target găsit: {TARGET_USERNAME} (ID: {target_user_id})")
+        except Exception as e:
+            print(f"[!] Nu am găsit targetul: {e}")
     except Exception as e:
         print(f"[!] Eroare login: {e}")
-        return False
+        time.sleep(30)
+        login()
 
-def get_user_id(username):
+def send_dm(user_id, text):
     try:
-        user_id = client.user_id_from_username(username)
-        print(f"[+] ID pentru {username}: {user_id}")
-        return user_id
-    except Exception as e:
-        print(f"[!] Nu am găsit userul {username}: {e}")
-        return None
-
-def send_private(user_id, message):
-    try:
-        client.direct_send(message, [user_id])
-        return True
+        client.direct_send(text, [user_id])
+        print(f"[+] Trimis DM: {text[:30]}...")
     except Exception as e:
         print(f"[!] Eroare DM: {e}")
-        return False
 
-def send_group(group_id, message):
+def send_group(thread_id, text):
     try:
-        client.direct_send(message, thread_id=int(group_id))
-        return True
+        client.direct_send(text, [], thread_id=int(thread_id))
+        print(f"[+] Trimis GRUP: {text[:30]}...")
     except Exception as e:
-        print(f"[!] Eroare grup {group_id}: {e}")
-        return False
+        print(f"[!] Eroare GRUP: {e}")
 
 def check_for_commands():
-    """Verifică dacă am primit comenzi start/stop"""
     global active_groups, my_user_id
-    
     try:
-        # Ia ultimele mesaje din inbox
-        inbox = client.direct_threads(amount=10)
-        
+        inbox = client.direct_threads(amount=20)
         for thread in inbox:
-            # Verifică dacă eu am trimis mesajul
             if thread.messages:
-                last_msg = thread.messages[0]  # Cel mai recent mesaj
-                
-                # Verifică dacă mesajul e de la mine (havox)
+                last_msg = thread.messages[0]
                 if last_msg.user_id == my_user_id:
-                    text = last_msg.text.lower() if last_msg.text else ""
-                    
+                    text = last_msg.text.lower().strip() if last_msg.text else ""
+                    thread_id = str(thread.id)
                     if text == "start":
-                        thread_id = str(thread.id)
                         if thread_id not in active_groups:
                             active_groups[thread_id] = True
-                            print(f"[+] START primit în thread {thread_id}")
-                            # Pornește thread de spam pentru acest grup
+                            print(f"[+] START în thread {thread_id}")
                             t = threading.Thread(target=spam_group_worker, args=(thread_id,))
                             t.daemon = True
                             t.start()
-                    
                     elif text == "stop":
-                        thread_id = str(thread.id)
                         if thread_id in active_groups:
                             del active_groups[thread_id]
-                            print(f"[+] STOP primit în thread {thread_id}")
-                            
+                            print(f"[+] STOP în thread {thread_id}")
     except Exception as e:
-        print(f"[!] Eroare verificare comenzi: {e}")
+        print(f"[!] Eroare check commands: {e}")
 
 def command_listener():
-    """Ascultă comenzile încontinuu"""
-    print("[*] Ascult comenzile start/stop...")
     while True:
         check_for_commands()
-        time.sleep(5)  # Verifică la fiecare 5 secunde
-
-def spam_private_worker():
-    """Trimite mesaje private non-stop către țintă (nevrox)"""
-    global target_user_id
-    if not target_user_id:
-        print("[!] Nu am ID pentru țintă!")
-        return
-    
-    print(f"[*] Pornesc spam privat către {TARGET_USERNAME}...")
-    count = 0
-    index = 0
-    
-    while True:
-        try:
-            msg = MESAJE_PRIVATE[index % len(MESAJE_PRIVATE)]
-            index += 1
-            
-            if send_private(target_user_id, msg):
-                count += 1
-                print(f"[PRIVAT {count}] → {TARGET_USERNAME}: {msg[:40]}...")
-            
-            delay = random.randint(MIN_DELAY, MAX_DELAY)
-            time.sleep(delay)
-            
-        except Exception as e:
-            print(f"[!] Eroare thread privat: {e}")
-            time.sleep(30)
+        time.sleep(5)
 
 def spam_group_worker(thread_id):
-    """Trimite mesaje într-un grup specific, tag-uind ținta"""
-    print(f"[*] Pornesc spam în grupul {thread_id}...")
-    count = 0
     index = 0
     tag_string = f"@{TARGET_USERNAME}"
-    
     while thread_id in active_groups:
-        try:
-            msg = MESAJE_GRUP[index % len(MESAJE_GRUP)].format(tag=tag_string)
-            index += 1
-            
-            if send_group(thread_id, msg):
-                count += 1
-                print(f"[GRUP {count}] → {thread_id}: {msg[:40]}...")
-            
-            delay = random.randint(MIN_DELAY, MAX_DELAY)
-            time.sleep(delay)
-            
-        except Exception as e:
-            print(f"[!] Eroare grup {thread_id}: {e}")
-            time.sleep(30)
-    
-    print(f"[*] Oprit spam în grupul {thread_id}")
+        msg = MESAJE_GRUP[index % len(MESAJE_GRUP)].format(tag=tag_string)
+        index += 1
+        send_group(thread_id, msg)
+        time.sleep(random.randint(MIN_DELAY, MAX_DELAY))
 
 def main():
-    global my_user_id, target_user_id
-    
-    # Porneste serverul web pentru Fly.io
     web_thread = threading.Thread(target=run_web_server)
     web_thread.daemon = True
     web_thread.start()
-    print("[*] Server web pornit pe portul 8080")
-    
-    print("=" * 60)
-    print("INSTAGRAM NEMURITORUL - COMENZI START/STOP")
-    print("=" * 60)
-    print(f"[*] Contul tău: {MY_USERNAME}")
-    print(f"[*] Ținta: {TARGET_USERNAME}")
-    print("[*] Scrie 'start' în orice grup/DM pentru a porni")
-    print("[*] Scrie 'stop' pentru a opri")
-    
-    if not login():
-        print("[!] Login eșuat! Verifică Session ID.")
-        return
-    
-    # Ia ID-urile
-    my_user_id = get_user_id(MY_USERNAME)
-    target_user_id = get_user_id(TARGET_USERNAME)
-    
-    if not my_user_id:
-        print("[!] Nu am găsit contul tău!")
-        return
-    
-    if not target_user_id:
-        print("[!] Nu am găsit ținta!")
-        return
-    
-    # Pornește listener pentru comenzi
-    cmd_thread = threading.Thread(target=command_listener)
-    cmd_thread.daemon = True
-    cmd_thread.start()
-    
-    print("[+] Bot pornit! Aștept comenzi 'start'...")
-    print("[*] Scrie 'start' în orice grup de pe contul havox_666666_vpn")
-    
-    # Keep alive
-    try:
-        while True:
-            time.sleep(60)
-    except KeyboardInterrupt:
-        print("\n[*] Oprire manuală")
+    print("[+] Web server pornit pe portul 8080")
+
+    login()
+
+    listener_thread = threading.Thread(target=command_listener)
+    listener_thread.daemon = True
+    listener_thread.start()
+    print("[+] Command listener pornit")
+
+    print("[*] Nemuritorul e activ. Scrie 'start' în orice grup/DM.")
+    while True:
+        time.sleep(60)
 
 if __name__ == "__main__":
     main()
